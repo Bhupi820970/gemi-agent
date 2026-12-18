@@ -1,0 +1,81 @@
+{
+  "schema_version": "2.0",
+  "job_id": "sample_movie_001",
+  "history_key": "movie_sample_edit_001",
+  "content_type": "movie",
+  "title": "Sample Cinema Edit",
+  "mode": "dialogue_montage",
+  "language_free": false,
+  "target_duration_sec": 44.0,
+  "render": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "slowmo_mode": "cut"
+  },
+  "sources": [
+    {
+      "search_query": "Sample Movie 2019",
+      "raw_filename": "sample_movie_2019.mp4"
+    }
+  ],
+  "audio": {
+    "song_id": "m21",
+    "song_name": "VØJ, Narvent - Memory Reboot (Slowed)",
+    "beat_drop_sec": 16.0,
+    "dialogue_vol_db": -18,
+    "montage_vol_db": -3,
+    "beat_drop_sync_block_order": 3
+  },
+  "layout": {
+    "frame_mode": "landscape",
+    "background": "black"
+  },
+  "color_grade": {
+    "lut_preset": "cool_steel_cinema",
+    "sharpen_strength": 0.6
+  },
+  "caption_engine": {
+    "style": "serif_keyword_glow",
+    "caption_fx": "minimal_pro",
+    "highlight_words": {
+      "SILENCE": "cyan",
+      "MOMENT": "gold",
+      "NEVER": "red"
+    }
+  },
+  "timeline": [
+    {
+      "block_order": 1,
+      "type": "dialogue_clip",
+      "source_index": 0,
+      "start_sec": 12.0,
+      "end_sec": 28.0,
+      "dialogue_start": "In that silence,",
+      "dialogue_end": "everything changed forever.",
+      "speed": 1.0,
+      "transition": "cut"
+    },
+    {
+      "block_order": 2,
+      "type": "dialogue_clip",
+      "source_index": 0,
+      "start_sec": 34.0,
+      "end_sec": 47.0,
+      "dialogue_start": "This is the moment",
+      "dialogue_end": "you never forget.",
+      "speed": 1.0,
+      "transition": "cut"
+    },
+    {
+      "block_order": 3,
+      "type": "beat_montage",
+      "source_index": 0,
+      "start_sec": 55.0,
+      "end_sec": 70.0,
+      "approx_time": "00:00:55",
+      "speed": 1.0,
+      "transition": "flash"
+    }
+  ]
+}

@@ -1,0 +1,397 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Bhupi820970/gemi-agent/schemas/plan_v2.schema.json",
+  "title": "gemi-agent Edit Plan Schema v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "job_id",
+    "history_key",
+    "content_type",
+    "title",
+    "mode",
+    "language_free",
+    "sources",
+    "audio",
+    "layout",
+    "color_grade",
+    "caption_engine",
+    "timeline"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "2.0"
+    },
+    "job_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 80,
+      "pattern": "^[a-zA-Z0-9_-]+$"
+    },
+    "history_key": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 120
+    },
+    "content_type": {
+      "type": "string",
+      "enum": [
+        "movie",
+        "anime",
+        "series"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 140
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "dialogue_montage",
+        "music_only"
+      ]
+    },
+    "language_free": {
+      "type": "boolean"
+    },
+    "target_duration_sec": {
+      "type": "number",
+      "minimum": 10,
+      "maximum": 90
+    },
+    "render": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "integer",
+          "enum": [
+            720,
+            1080,
+            1440
+          ]
+        },
+        "height": {
+          "type": "integer",
+          "enum": [
+            1280,
+            1920,
+            2560
+          ]
+        },
+        "fps": {
+          "type": "integer",
+          "enum": [
+            24,
+            30,
+            60
+          ]
+        },
+        "slowmo_mode": {
+          "type": "string",
+          "enum": [
+            "cut",
+            "blend"
+          ]
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "search_query"
+        ],
+        "properties": {
+          "search_query": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 180
+          },
+          "raw_filename": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "drive_file_id": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 120
+          },
+          "season": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "episode": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2000
+          }
+        }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "song_id",
+        "song_name",
+        "beat_drop_sec",
+        "dialogue_vol_db",
+        "montage_vol_db"
+      ],
+      "properties": {
+        "song_id": {
+          "type": "string",
+          "pattern": "^m(0[1-9]|[1-3][0-9]|4[0-3])$",
+          "description": "Catalog song ID from m01 to m43."
+        },
+        "song_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "song_filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "beat_drop_sec": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 300
+        },
+        "dialogue_vol_db": {
+          "type": "number",
+          "minimum": -40,
+          "maximum": 6,
+          "description": "Music bed gain (dB) under dialogue clips; honored verbatim with zero hidden boost."
+        },
+        "montage_vol_db": {
+          "type": "number",
+          "minimum": -30,
+          "maximum": 6,
+          "description": "Music gain (dB) during beat_montage segments."
+        },
+        "beat_drop_sync_block_order": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frame_mode",
+        "background"
+      ],
+      "properties": {
+        "frame_mode": {
+          "type": "string",
+          "enum": [
+            "landscape",
+            "fill",
+            "square"
+          ]
+        },
+        "background": {
+          "type": "string",
+          "enum": [
+            "black",
+            "blur"
+          ]
+        }
+      }
+    },
+    "color_grade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lut_preset",
+        "sharpen_strength"
+      ],
+      "properties": {
+        "lut_preset": {
+          "type": "string",
+          "enum": [
+            "cool_steel_cinema",
+            "teal_orange",
+            "warm_noir",
+            "neutral"
+          ]
+        },
+        "sharpen_strength": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.5
+        }
+      }
+    },
+    "caption_engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "style",
+        "caption_fx",
+        "highlight_words"
+      ],
+      "properties": {
+        "style": {
+          "type": "string",
+          "enum": [
+            "serif_keyword_glow",
+            "none"
+          ]
+        },
+        "caption_fx": {
+          "type": "string",
+          "enum": [
+            "minimal_pro",
+            "clean_pop",
+            "none"
+          ]
+        },
+        "highlight_words": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "red",
+              "gold",
+              "cyan"
+            ]
+          }
+        }
+      }
+    },
+    "timeline": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "block_order",
+          "type",
+          "start_sec",
+          "end_sec"
+        ],
+        "properties": {
+          "block_order": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "dialogue_clip",
+              "beat_montage"
+            ]
+          },
+          "source_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "start_sec": {
+            "type": "number",
+            "minimum": 0
+          },
+          "end_sec": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "approx_time": {
+            "type": "string"
+          },
+          "dialogue_start": {
+            "type": "string"
+          },
+          "dialogue_end": {
+            "type": "string"
+          },
+          "speed": {
+            "type": "number",
+            "minimum": 0.25,
+            "maximum": 2.0
+          },
+          "transition": {
+            "type": "string",
+            "enum": [
+              "cut",
+              "flash",
+              "fade_black"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "content_type": {
+            "enum": [
+              "anime",
+              "series"
+            ]
+          }
+        },
+        "required": [
+          "content_type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sources": {
+            "items": {
+              "required": [
+                "season",
+                "episode",
+                "search_query"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "music_only"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "language_free": {
+            "const": true
+          },
+          "timeline": {
+            "items": {
+              "properties": {
+                "type": {
+                  "const": "beat_montage"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

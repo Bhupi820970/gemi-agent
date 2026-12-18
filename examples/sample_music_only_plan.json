@@ -1,0 +1,67 @@
+{
+  "schema_version": "2.0",
+  "job_id": "sample_anime_mo_001",
+  "history_key": "anime_sample_music_only_001",
+  "content_type": "anime",
+  "title": "Sample Anime Action",
+  "mode": "music_only",
+  "language_free": true,
+  "target_duration_sec": 28.0,
+  "render": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "slowmo_mode": "cut"
+  },
+  "sources": [
+    {
+      "search_query": "Sample Anime S01E12",
+      "raw_filename": "sample_anime_s01e12.mp4",
+      "season": 1,
+      "episode": 12
+    }
+  ],
+  "audio": {
+    "song_id": "m15",
+    "song_name": "INTERWORLD - METAMORPHOSIS (Slowed)",
+    "beat_drop_sec": 14.0,
+    "dialogue_vol_db": -18,
+    "montage_vol_db": -3,
+    "beat_drop_sync_block_order": 2
+  },
+  "layout": {
+    "frame_mode": "landscape",
+    "background": "black"
+  },
+  "color_grade": {
+    "lut_preset": "cool_steel_cinema",
+    "sharpen_strength": 0.6
+  },
+  "caption_engine": {
+    "style": "none",
+    "caption_fx": "none",
+    "highlight_words": {}
+  },
+  "timeline": [
+    {
+      "block_order": 1,
+      "type": "beat_montage",
+      "source_index": 0,
+      "start_sec": 60.0,
+      "end_sec": 74.0,
+      "approx_time": "00:01:00",
+      "speed": 1.0,
+      "transition": "cut"
+    },
+    {
+      "block_order": 2,
+      "type": "beat_montage",
+      "source_index": 0,
+      "start_sec": 95.0,
+      "end_sec": 109.0,
+      "approx_time": "00:01:35",
+      "speed": 1.0,
+      "transition": "flash"
+    }
+  ]
+}
