@@ -1,0 +1,115 @@
+name: gemi-agent Edit Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      plan_file:
+        description: "Optional repo-relative JSON plan file path (leave blank to poll DATA_CHANNEL_ID)"
+        required: false
+        type: string
+      fps:
+        description: "Output FPS override (24, 30, or 60)"
+        required: false
+        default: "30"
+        type: choice
+        options:
+          - "24"
+          - "30"
+          - "60"
+      dry_run:
+        description: "Validate plans without downloading, rendering, or uploading"
+        required: false
+        default: false
+        type: boolean
+  schedule:
+    - cron: "*/20 * * * *"
+
+concurrency:
+  group: gemi-agent-render
+  cancel-in-progress: false
+
+jobs:
+  render-queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Conditional minimal swap (only if available RAM < 4 GB)
+        run: |
+          AVAIL_KB=$(awk '/MemAvailable/ {print $2}' /proc/meminfo)
+          AVAIL_MB=$((AVAIL_KB / 1024))
+          echo "Available RAM: ${AVAIL_MB} MB"
+          if [ "${AVAIL_MB}" -lt 4096 ]; then
+            echo "RAM below 4 GB — creating minimal 2 GB swapfile..."
+            sudo fallocate -l 2G /swapfile
+            sudo chmod 600 /swapfile
+            sudo mkswap /swapfile
+            sudo swapon /swapfile
+          else
+            echo "RAM is sufficient — skipping swap creation."
+          fi
+
+      - name: Cache pip & .venv
+        uses: actions/cache@v4
+        id: venv-cache
+        with:
+          path: |
+            .venv
+            ~/.cache/pip
+          key: venv-${{ runner.os }}-py311-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            venv-${{ runner.os }}-py311-
+
+      - name: Install system FFmpeg & Python dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-liberation
+          if [ ! -d ".venv" ]; then
+            python3 -m venv .venv
+          fi
+          source .venv/bin/activate
+          python -m pip install --upgrade pip -q
+          pip install -r requirements.txt -q
+
+      - name: Run syntax & schema sanity checks
+        run: |
+          source .venv/bin/activate
+          python -m py_compile scripts/*.py
+          python -m unittest discover -s tests -v
+
+      - name: Execute gemi-agent queue
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          RAW_CHANNEL_ID: ${{ secrets.RAW_CHANNEL_ID }}
+          DATA_CHANNEL_ID: ${{ secrets.DATA_CHANNEL_ID }}
+          OUTPUT_CHANNEL_ID: ${{ secrets.OUTPUT_CHANNEL_ID }}
+          MUSIC_CHANNEL_ID: ${{ secrets.MUSIC_CHANNEL_ID }}
+          ALERT_CHAT_ID: ${{ secrets.ALERT_CHAT_ID }}
+          GDRIVE_RAW_FOLDER_ID: ${{ secrets.GDRIVE_RAW_FOLDER_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          RENDER_WIDTH: "1080"
+          RENDER_HEIGHT: "1920"
+          RENDER_FPS: ${{ github.event.inputs.fps || '30' }}
+          SLOWMO_MODE: "cut"
+          WHISPER_MODEL: "base.en"
+          WHISPER_COMPUTE_TYPE: "int8"
+          WHISPER_BEAM_SIZE: "1"
+          STRICT_EXIT_ON_FAILURE: "true"
+        run: |
+          source .venv/bin/activate
+          ARGS=""
+          if [ -n "${{ github.event.inputs.plan_file }}" ]; then
+            ARGS="${ARGS} --plan-file ${{ github.event.inputs.plan_file }}"
+          fi
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            ARGS="${ARGS} --dry-run"
+          fi
+          python -m scripts.plan_queue ${ARGS}
