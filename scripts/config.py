@@ -33,6 +33,10 @@ class Settings:
     max_jobs_per_run: int
     strict_exit_on_failure: bool
     work_dir: Path
+    # Optional dedicated userbot (MTProto) login for this repo only.
+    tg_session: str | None = None
+    tg_api_id: int | None = None
+    tg_api_hash: str | None = None
 
 
 def _require_env(name: str) -> str:
@@ -78,6 +82,21 @@ def load_settings(require_telegram: bool = True) -> Settings:
     if fps not in {24, 30, 60}:
         raise ValueError(f"Unsupported RENDER_FPS={fps}; expected 24, 30, or 60.")
 
+    tg_session = os.getenv("TG_SESSION", "").strip() or None
+    tg_api_hash = os.getenv("TG_API_HASH", "").strip() or None
+    tg_api_id_raw = os.getenv("TG_API_ID", "").strip()
+    tg_api_id: int | None = None
+    if tg_api_id_raw:
+        try:
+            tg_api_id = int(tg_api_id_raw)
+        except ValueError:
+            # Never echo the value; just disable the userbot path.
+            import logging
+
+            logging.getLogger("gemi-agent.config").warning(
+                "TG_API_ID is set but is not an integer; userbot disabled, falling back to Bot API."
+            )
+
     work_dir = Path(os.getenv("WORK_DIR", "./work")).resolve()
     work_dir.mkdir(parents=True, exist_ok=True)
 
@@ -100,4 +119,7 @@ def load_settings(require_telegram: bool = True) -> Settings:
         max_jobs_per_run=max(1, int(os.getenv("MAX_JOBS_PER_RUN", "2"))),
         strict_exit_on_failure=_to_bool(os.getenv("STRICT_EXIT_ON_FAILURE"), default=True),
         work_dir=work_dir,
+        tg_session=tg_session,
+        tg_api_id=tg_api_id,
+        tg_api_hash=tg_api_hash,
     )

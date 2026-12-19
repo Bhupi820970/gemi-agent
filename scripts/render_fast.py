@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -65,6 +66,77 @@ def _probe_duration(path: Path) -> float:
     if proc.returncode != 0:
         raise RenderError(f"ffprobe failed on {path.name}: {proc.stderr}", error_code="ERR_FFPROBE")
     return float(proc.stdout.strip())
+
+
+_ENGLISH_LANG_TAGS = {"eng", "en", "english", "en-us", "en-gb", "eng-us"}
+_ENGLISH_TITLE_RE = re.compile(r"\b(eng|english)\b", re.IGNORECASE)
+
+
+def select_english_audio_index(streams: list[dict[str, Any]]) -> int | None:
+    """Pick the audio-relative index of the English track from ffprobe audio streams.
+
+    `streams` is the ordered list of audio streams (as returned by
+    ffprobe -select_streams a). Returns None if no stream is tagged/titled English.
+    Streams marked as commentary are deprioritised.
+    """
+    candidates: list[tuple[int, int]] = []
+    for idx, st in enumerate(streams):
+        tags = {str(k).lower(): str(v) for k, v in (st.get("tags") or {}).items()}
+        lang = tags.get("language", "").strip().lower()
+        title = tags.get("title", "") or tags.get("handler_name", "")
+        is_english = lang in _ENGLISH_LANG_TAGS or bool(_ENGLISH_TITLE_RE.search(title))
+        if not is_english:
+            continue
+        commentary = "comment" in title.lower() or bool(
+            (st.get("disposition") or {}).get("comment")
+        )
+        candidates.append((1 if commentary else 0, idx))
+    if not candidates:
+        return None
+    candidates.sort()
+    return candidates[0][1]
+
+
+def _probe_audio_streams(path: Path) -> list[dict[str, Any]]:
+    cmd = [
+        "ffprobe", "-v", "error",
+        "-select_streams", "a",
+        "-show_entries", "stream=index,codec_name,channels:stream_tags:stream_disposition=default,comment",
+        "-of", "json",
+        str(path),
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RenderError(f"ffprobe audio scan failed on {path.name}: {proc.stderr}", error_code="ERR_FFPROBE")
+    try:
+        return list(json.loads(proc.stdout or "{}").get("streams", []))
+    except json.JSONDecodeError as exc:
+        raise RenderError(f"ffprobe returned invalid JSON for {path.name}", error_code="ERR_FFPROBE") from exc
+
+
+def english_audio_map(path: Path, cache: dict[str, str] | None = None) -> str:
+    """Return '-map' specifier like '0:a:1' for the English audio stream, else '0:a:0'."""
+    key = str(path)
+    if cache is not None and key in cache:
+        return cache[key]
+    streams = _probe_audio_streams(path)
+    idx = select_english_audio_index(streams)
+    if idx is None:
+        logger.warning(
+            "No English-tagged audio stream found in %s (%d audio streams); using first audio stream 0:a:0.",
+            path.name, len(streams),
+        )
+        spec = "0:a:0"
+    else:
+        tags = streams[idx].get("tags") or {}
+        logger.info(
+            "Using English audio stream 0:a:%d of %s (language=%r, title=%r).",
+            idx, path.name, tags.get("language"), tags.get("title"),
+        )
+        spec = f"0:a:{idx}"
+    if cache is not None:
+        cache[key] = spec
+    return spec
 
 
 def _build_layout_filter(width: int, height: int, frame_mode: str, background: str) -> str:
@@ -149,6 +221,8 @@ def render_plan(
     beat_drop_video_time = 0.0
 
     layout_vf = _build_layout_filter(width, height, layout["frame_mode"], layout["background"])
+    language_free = bool(plan.get("language_free", False))
+    audio_map_cache: dict[str, str] = {}
 
     for idx, blk in enumerate(timeline):
         src_path = source_paths[blk.get("source_index", 0)]
@@ -175,11 +249,14 @@ def render_plan(
 
         if blk["type"] == "dialogue_clip":
             af = f"atempo={speed:.4f}" if 0.5 <= speed <= 2.0 else "anull"
+            # Dialogue edits must use the English audio track of multi-audio files.
+            audio_spec = english_audio_map(src_path, audio_map_cache) if not language_free else "0:a:0"
             cmd = [
                 "ffmpeg", "-y",
                 "-ss", f"{start_s:.3f}",
                 "-t", f"{seg_dur:.3f}",
                 "-i", str(src_path),
+                "-map", "0:v:0", "-map", audio_spec,
                 "-vf", vf,
                 "-af", f"{af},aresample=48000",
                 "-c:v", "libx264", "-preset", "ultrafast", "-crf", "14",
