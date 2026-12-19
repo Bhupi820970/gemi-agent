@@ -88,6 +88,9 @@ jobs:
       - name: Execute gemi-agent queue
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_SESSION: ${{ secrets.TG_SESSION }}
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
           RAW_CHANNEL_ID: ${{ secrets.RAW_CHANNEL_ID }}
           DATA_CHANNEL_ID: ${{ secrets.DATA_CHANNEL_ID }}
           OUTPUT_CHANNEL_ID: ${{ secrets.OUTPUT_CHANNEL_ID }}
