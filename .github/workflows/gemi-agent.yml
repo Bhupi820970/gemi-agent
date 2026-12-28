@@ -31,7 +31,7 @@ concurrency:
 jobs:
   render-queue:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 350
 
     steps:
       - name: Checkout repository
@@ -87,6 +87,8 @@ jobs:
 
       - name: Execute gemi-agent queue
         env:
+          WF_INPUT_PLAN_FILE: ${{ github.event.inputs.plan_file }}
+          WF_INPUT_DRY_RUN: ${{ github.event.inputs.dry_run }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_SESSION: ${{ secrets.TG_SESSION }}
           TG_API_ID: ${{ secrets.TG_API_ID }}
@@ -106,13 +108,14 @@ jobs:
           WHISPER_COMPUTE_TYPE: "int8"
           WHISPER_BEAM_SIZE: "1"
           STRICT_EXIT_ON_FAILURE: "true"
+          GEMI_RUN_BUDGET_MINUTES: "300"
         run: |
           source .venv/bin/activate
-          ARGS=""
-          if [ -n "${{ github.event.inputs.plan_file }}" ]; then
-            ARGS="${ARGS} --plan-file ${{ github.event.inputs.plan_file }}"
+          ARGS=()
+          if [ -n "${WF_INPUT_PLAN_FILE}" ]; then
+            ARGS+=(--plan-file "${WF_INPUT_PLAN_FILE}")
           fi
-          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
-            ARGS="${ARGS} --dry-run"
+          if [ "${WF_INPUT_DRY_RUN}" = "true" ]; then
+            ARGS+=(--dry-run)
           fi
-          python -m scripts.plan_queue ${ARGS}
+          python -m scripts.plan_queue "${ARGS[@]}"
